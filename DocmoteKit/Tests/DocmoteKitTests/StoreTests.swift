@@ -49,6 +49,31 @@ struct StoreTests {
         #expect(run.resource.error == .notFound("run not found: gone"))
     }
 
+    @Test func trackerKeepsResultsAndCountsEndings() async throws {
+        let tracker = RunTracker(client: demo, interval: .milliseconds(20))
+        let source = DeploymentSource(url: "https://github.com/example/stacks.git")
+        tracker.follow(try await demo.reconcile(source), for: source.id)
+        #expect(tracker.isFollowing(source.id))
+        while tracker.endedCount == 0 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(!tracker.isFollowing(source.id) && tracker.lastEndedWell)
+        #expect(tracker.runs[source.id]?.resource.value?.status == .succeeded)
+        #expect(tracker.runs[source.id]?.isTakingLong == true)
+
+        tracker.follow("gone", for: source.id)
+        while tracker.endedCount == 1 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(tracker.runs[source.id]?.isLost == true && !tracker.lastEndedWell)
+    }
+
+    @Test func trackerIgnoresReplacedRuns() async throws {
+        let tracker = RunTracker(client: demo, interval: .milliseconds(20))
+        let source = DeploymentSource(url: "https://github.com/example/stacks.git")
+        tracker.follow(try await demo.reconcile(source), for: "a")
+        let second = try await demo.reconcile(source)
+        tracker.follow(second, for: "a")
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(tracker.endedCount == 1 && tracker.runs["a"]?.id == second)
+    }
+
     @Test func failedRefreshKeepsTheLastValue() async {
         let store = ResourceStore<Int>()
         await store.load { 1 }

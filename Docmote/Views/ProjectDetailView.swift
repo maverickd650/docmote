@@ -5,7 +5,6 @@ struct ProjectDetailView: View {
     let connection: Connection
     @State private var store: ProjectStore
     @State private var confirming: PendingWrite?
-    @State private var followed: FollowedRun?
     @State private var reconcileError: DocoError?
 
     init(name: String, connection: Connection) {
@@ -13,7 +12,14 @@ struct ProjectDetailView: View {
         _store = State(initialValue: ProjectStore(name: name, client: connection.client))
     }
 
-    private var isBusy: Bool { store.runningAction != nil || connection.sources.triggering != nil }
+    private var isReconciling: Bool {
+        guard let source = store.provenance?.source else { return false }
+        return connection.sources.triggering == source.id || connection.tracker.isFollowing(source.id)
+    }
+
+    private var isBusy: Bool {
+        store.runningAction != nil || connection.sources.triggering != nil || isReconciling
+    }
 
     var body: some View {
         ThemedList {
@@ -48,12 +54,15 @@ struct ProjectDetailView: View {
             // The action reloads when it finishes.
             if store.runningAction == nil { await store.load() }
         }
+        // A finished reconcile may have replaced the containers.
+        .onChange(of: isReconciling) { _, isReconciling in
+            if !isReconciling { Task { await store.load() } }
+        }
         .confirm(
             $confirming, title: { "\($0.label) \($0.service ?? store.name)?" }, message: { explanation(of: $0) },
             button: \.label, isDestructive: \.isStop, action: perform)
         .errorAlert("Action Failed", $store.actionError)
         .errorAlert("Couldn’t Reconcile", $reconcileError)
-        .sheet(item: $followed) { FollowedRunSheet(run: $0, connection: connection) }
     }
 
     private var isRunning: Bool { store.containers.contains { $0.state == "running" } }
@@ -62,13 +71,17 @@ struct ProjectDetailView: View {
         Section {
             HStack(spacing: 10) {
                 if let source = store.provenance?.source, source.isComplete {
-                    actionButton(.reconcile(source), isWorking: connection.sources.triggering != nil)
+                    actionButton(.reconcile(source), isWorking: isReconciling)
                 }
                 if isRunning { actionButton(.action(.restart)) }
                 actionButton(.action(isRunning ? .stop : .start))
             }
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            if let source = store.provenance?.source {
+                RunResultRow(store: connection.tracker.runs[source.id])
+            }
         } footer: {
             if let action = store.runningAction, action == .recreate || (action == .start && isRunning) {
                 Text("\(action.label) in progress…")
@@ -151,7 +164,7 @@ struct ProjectDetailView: View {
     private func reconcile(_ source: DeploymentSource) async {
         let sources = connection.sources
         if let id = await sources.reconcile(source) {
-            followed = FollowedRun(id: id)
+            connection.tracker.follow(id, for: source.id)
         } else {
             // Taken from the store, or the Reconcile tab would try to show it too.
             reconcileError = sources.actionError

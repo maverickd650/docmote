@@ -37,6 +37,8 @@ public final class RunsStore {
 public final class RunStore {
     public let id: String
     public let resource = ResourceStore<Run>()
+    /// Set once a followed run has outlasted its first check.
+    public private(set) var isTakingLong = false
     private let client: DocoClient
     private let interval: Duration
 
@@ -51,13 +53,21 @@ public final class RunStore {
         await resource.load { try await client.run(id: id) }
     }
 
+    /// doco-cd has no record of the run. That's final: history is in memory, so a restart loses it for good.
+    public var isLost: Bool {
+        if case .notFound = resource.error { true } else { false }
+    }
+
+    public var hasEnded: Bool {
+        isLost || (resource.error == nil && resource.value.map { !$0.status.isActive } ?? false)
+    }
+
     public func follow() async {
         while !Task.isCancelled {
             await load()
-            // A 404 is final: history is in memory, so a restart or eviction loses the run for good.
-            if case .notFound = resource.error { return }
-            if let run = resource.value, resource.error == nil, !run.status.isActive { return }
+            if hasEnded { return }
             do { try await Task.sleep(for: interval) } catch { return }
+            isTakingLong = true
         }
     }
 }

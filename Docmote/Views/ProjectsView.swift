@@ -34,6 +34,7 @@ struct ProjectsView: View {
         .navigationDestination(for: ComposeProject.self) { project in
             ProjectDetailView(name: project.name, connection: connection)
         }
+        .runDestination(connection)
         .refreshable { await store.load() }
         .autoRefresh(every: { .seconds(15) }) { await store.load() }
     }

@@ -4,7 +4,6 @@ import SwiftUI
 struct JobsView: View {
     let connection: Connection
     @State private var confirming: ScheduledJob?
-    @State private var followed: FollowedRun?
 
     private var store: JobsStore { connection.jobs }
 
@@ -12,9 +11,11 @@ struct JobsView: View {
         ThemedList {
             StaleNotice(resource: store.resource)
             ForEach(store.resource.value ?? []) { job in
-                JobRow(job: job, isStarting: store.triggering == job.id, canRun: store.triggering == nil) {
-                    confirming = job
-                }
+                JobRow(
+                    job: job, isRunning: store.triggering == job.id || connection.tracker.isFollowing(job.id),
+                    canRun: store.triggering == nil
+                ) { confirming = job }
+                RunResultRow(store: connection.tracker.runs[job.id])
             }
         }
         .overlay {
@@ -24,22 +25,22 @@ struct JobsView: View {
                 message: "Containers labelled cd.doco.job.schedule appear here.")
         }
         .navigationTitle("Jobs")
+        .runDestination(connection)
         .refreshable { await store.load() }
         .autoRefresh(every: { .seconds(15) }) { await store.load() }
         .confirm(
             $confirming, title: { "Run \($0.name) now?" },
             message: { _ in "This runs it once and leaves its schedule as it is." }, button: { _ in "Run" }
         ) { job in
-            if let id = await store.trigger(job) { followed = FollowedRun(id: id) }
+            if let id = await store.trigger(job) { connection.tracker.follow(id, for: job.id) }
         }
         .errorAlert("Couldn’t Run Job", Bindable(store).actionError)
-        .sheet(item: $followed) { FollowedRunSheet(run: $0, connection: connection) }
     }
 }
 
 private struct JobRow: View {
     let job: ScheduledJob
-    let isStarting: Bool
+    let isRunning: Bool
     let canRun: Bool
     let run: @MainActor () -> Void
 
@@ -62,7 +63,7 @@ private struct JobRow: View {
                 }
             }
         } trailing: {
-            if isStarting {
+            if isRunning {
                 ProgressView()
             } else {
                 Button("Run", action: run)

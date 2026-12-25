@@ -154,27 +154,3 @@ private struct DiagnosticRow: View {
         }
     }
 }
-
-struct FollowedRun: Identifiable {
-    let id: String
-}
-
-/// Shown after starting something, so you see how it ends.
-struct FollowedRunSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let run: FollowedRun
-    let connection: Connection
-
-    var body: some View {
-        NavigationStack {
-            RunDetailView(id: run.id, connection: connection)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }
-                    }
-                }
-        }
-        .presentationDetents([.medium, .large])
-        .presentationBackground(Theme.canvas)
-    }
-}

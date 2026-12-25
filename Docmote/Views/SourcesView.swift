@@ -6,7 +6,6 @@ struct SourcesView: View {
     @State private var windows = ResourceStore<SyncWindowReport>()
     @State private var editing: EditedSource?
     @State private var confirming: DeploymentSource?
-    @State private var followed: FollowedRun?
     @State private var discoveryResult: String?
 
     private var store: SourcesStore { connection.sources }
@@ -15,7 +14,10 @@ struct SourcesView: View {
         ThemedList {
             if !store.sources.isEmpty {
                 Section {
-                    ForEach(store.sources) { row($0) }
+                    ForEach(store.sources) { source in
+                        row(source)
+                        RunResultRow(store: connection.tracker.runs[source.id])
+                    }
                 } header: {
                     SectionTitle("Sources")
                 } footer: {
@@ -58,13 +60,14 @@ struct SourcesView: View {
                 .disabled(store.isDiscovering)
             }
         }
+        .runDestination(connection)
         .refreshable { await loadWindows() }
         .autoRefresh(every: { .seconds(60) }) { await loadWindows() }
         .confirm(
             $confirming, title: { "Reconcile \($0.shortName)?" },
             message: { _ in "doco-cd fetches the source and deploys whatever changed." }, button: { _ in "Reconcile" }
         ) { source in
-            if let id = await store.reconcile(source) { followed = FollowedRun(id: id) }
+            if let id = await store.reconcile(source) { connection.tracker.follow(id, for: source.id) }
         }
         .errorAlert("Something Went Wrong", Bindable(store).actionError)
         .sheet(item: $editing) { edited in
@@ -76,7 +79,6 @@ struct SourcesView: View {
                 }
             }
         }
-        .sheet(item: $followed) { FollowedRunSheet(run: $0, connection: connection) }
     }
 
     private func row(_ source: DeploymentSource) -> some View {
@@ -90,7 +92,7 @@ struct SourcesView: View {
                     .truncationMode(.middle)
             }
             Spacer(minLength: 8)
-            if store.triggering == source.id {
+            if store.triggering == source.id || connection.tracker.isFollowing(source.id) {
                 ProgressView()
             } else {
                 Button("Reconcile") { confirming = source }

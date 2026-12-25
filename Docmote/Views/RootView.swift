@@ -36,5 +36,8 @@ struct MainTabs: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .sensoryFeedback(trigger: connection.tracker.endedCount) { _, _ in
+            connection.tracker.lastEndedWell ? .success : .warning
+        }
     }
 }

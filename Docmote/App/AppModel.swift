@@ -49,6 +49,7 @@ final class Connection: Identifiable {
     let runs: RunsStore
     let jobs: JobsStore
     let sources: SourcesStore
+    let tracker: RunTracker
     let isDemo: Bool
 
     init(client: DocoClient, sources: SourcesStore, isDemo: Bool) {
@@ -58,5 +59,6 @@ final class Connection: Identifiable {
         projects = ProjectsStore(client: client)
         runs = RunsStore(client: client)
         jobs = JobsStore(client: client)
+        tracker = RunTracker(client: client)
     }
 }
