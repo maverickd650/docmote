@@ -6,6 +6,8 @@ import FoundationNetworking
 public enum DocoError: Error, Equatable, Sendable {
     case invalidAddress
     case cannotConnect(String)
+    /// The HTTPS handshake failed, usually because the server only speaks plain HTTP.
+    case httpsFailed
     case unauthorized
     /// The write key was rejected while connecting, though the browsing key works.
     case writeKeyRejected
@@ -30,6 +32,8 @@ extension DocoError: LocalizedError {
             "That isn’t a valid server address."
         case .cannotConnect(let reason):
             "Can’t reach doco-cd. \(reason)"
+        case .httpsFailed:
+            "This server doesn’t seem to use HTTPS. If that’s expected, type http:// before the address."
         case .unauthorized:
             "doco-cd rejected the API key."
         case .writeKeyRejected:
@@ -59,7 +63,11 @@ extension DocoError {
         if let error = error as? DocoError { return error }
         if error is CancellationError { return .cancelled }
         if let error = error as? URLError {
-            return error.code == .cancelled ? .cancelled : .cannotConnect(error.localizedDescription)
+            return switch error.code {
+            case .cancelled: .cancelled
+            case .secureConnectionFailed: .httpsFailed
+            default: .cannotConnect(error.localizedDescription)
+            }
         }
         return .cannotConnect(error.localizedDescription)
     }

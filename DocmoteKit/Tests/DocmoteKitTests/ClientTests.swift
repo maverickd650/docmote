@@ -133,6 +133,19 @@ struct ResponseTests {
         await #expect(throws: DocoError.unauthorized) { try await client(runsStatus: 401).verify() }
     }
 
+    @Test func plainHTTPServersGetAHint() async throws {
+        func client(_ code: URLError.Code) throws -> DocoClient { try makeClient(StubTransport { _ in throw URLError(code) }) }
+        await #expect(throws: DocoError.httpsFailed) { try await client(.secureConnectionFailed).verify() }
+        await #expect(throws: DocoError.cancelled) { try await client(.cancelled).verify() }
+        // A bad certificate is a different problem, and http:// would be the wrong advice.
+        do {
+            try await client(.serverCertificateUntrusted).verify()
+            Issue.record("expected an error")
+        } catch let error as DocoError {
+            guard case .cannotConnect = error else { Issue.record("got \(error)"); return }
+        }
+    }
+
     @Test func verifySaysWhichKeyIsWrong() async throws {
         let transport = StubTransport { request in
             request.value(forHTTPHeaderField: "x-api-key") == "write-secret"
