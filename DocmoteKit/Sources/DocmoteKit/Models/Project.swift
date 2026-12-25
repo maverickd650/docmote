@@ -30,6 +30,9 @@ public struct ComposeProject: Decodable, Identifiable, Hashable, Sendable {
         }
     }
 
+    /// `2 running`, or `1 exited, 1 running`.
+    public var summary: String { states.map { "\($0.count) \($0.state)" }.joined(separator: ", ") }
+
     public var health: HealthLevel {
         let states = Set(states.map(\.state))
         if !states.isDisjoint(with: ["dead", "restarting"]) { return .bad }
@@ -69,6 +72,12 @@ public struct ComposeContainer: Decodable, Identifiable, Hashable, Sendable {
         case "paused": .warning
         default: .idle
         }
+    }
+
+    /// `vault:2.4.1`, without the registry or digest.
+    public var shortImage: String {
+        let name = image.split(separator: "@")[0].split(separator: "/").last ?? ""
+        return name.isEmpty || image.hasPrefix("sha256:") ? String(image.prefix(19)) : String(name)
     }
 
     /// Stopping this container would cut off the API Docmote is using.

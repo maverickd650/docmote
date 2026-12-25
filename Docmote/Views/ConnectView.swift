@@ -60,6 +60,8 @@ struct ConnectView: View {
                     .disabled(isConnecting)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.canvas)
         .navigationTitle("Docmote")
     }
 

@@ -9,58 +9,64 @@ struct SourcesView: View {
     @State private var followed: FollowedRun?
     @State private var discoveryResult: String?
 
-    var body: some View {
-        @Bindable var store = connection.sources
-        List {
-            Section {
-                ForEach(store.sources) { source in
-                    row(source, store: store)
-                }
-                Button {
-                    Task { await discover() }
-                } label: {
-                    HStack {
-                        Label("Find Deployed Sources", systemImage: "sparkle.magnifyingglass")
-                        Spacer()
-                        if store.isDiscovering { ProgressView() }
-                    }
-                }
-                .disabled(store.isDiscovering)
-            } header: {
-                Text("Sources")
-            } footer: {
-                Text(discoveryResult ?? "Reconciling fetches the source and deploys whatever changed. The list is kept on this device, because doco-cd’s API doesn’t share the polls set up on the server.")
-            }
+    private var store: SourcesStore { connection.sources }
 
+    var body: some View {
+        ThemedList {
+            if !store.sources.isEmpty {
+                Section {
+                    ForEach(store.sources) { row($0) }
+                } header: {
+                    SectionTitle("Sources")
+                } footer: {
+                    if let discoveryResult { Text(discoveryResult) }
+                }
+            }
             if let report = windows.value, !report.windows.isEmpty {
-                Section("Sync windows") {
+                Section {
                     ForEach(report.windows) { SyncWindowRow(window: $0) }
+                } header: {
+                    SectionTitle("Sync windows")
+                }
+            }
+        }
+        .overlay {
+            if store.sources.isEmpty {
+                ContentUnavailableView {
+                    Label("No Sources", systemImage: "arrow.triangle.2.circlepath")
+                } description: {
+                    Text(discoveryResult ?? "Docmote can find the repositories your projects were deployed from.")
+                } actions: {
+                    if store.isDiscovering {
+                        ProgressView()
+                    } else {
+                        Button("Find Deployed Sources") { Task { await discover() } }
+                            .buttonStyle(RowButtonStyle())
+                    }
                 }
             }
         }
         .navigationTitle("Reconcile")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Add Source", systemImage: "plus") { editing = EditedSource(original: nil) }
+                Menu {
+                    Button("Find Deployed Sources", systemImage: "magnifyingglass") { Task { await discover() } }
+                    Button("Add Manually", systemImage: "plus") { editing = EditedSource(original: nil) }
+                } label: {
+                    Label("Add Source", systemImage: "plus")
+                }
+                .disabled(store.isDiscovering)
             }
         }
         .refreshable { await loadWindows() }
         .autoRefresh(every: { .seconds(60) }) { await loadWindows() }
-        .confirmationDialog(
-            confirming.map { "Reconcile \($0.displayName)?" } ?? "",
-            isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
-            titleVisibility: .visible,
-            presenting: confirming
+        .confirm(
+            $confirming, title: { "Reconcile \($0.shortName)?" },
+            message: { _ in "doco-cd fetches the source and deploys whatever changed." }, button: { _ in "Reconcile" }
         ) { source in
-            Button("Reconcile") {
-                Task {
-                    if let id = await connection.sources.reconcile(source) { followed = FollowedRun(id: id) }
-                }
-            }
-        } message: { _ in
-            Text("doco-cd fetches the source and deploys whatever changed.")
+            if let id = await store.reconcile(source) { followed = FollowedRun(id: id) }
         }
-        .errorAlert("Something Went Wrong", $store.actionError)
+        .errorAlert("Something Went Wrong", Bindable(store).actionError)
         .sheet(item: $editing) { edited in
             SourceEditor(original: edited.original) { source in
                 if let original = edited.original {
@@ -73,27 +79,27 @@ struct SourcesView: View {
         .sheet(item: $followed) { FollowedRunSheet(run: $0, connection: connection) }
     }
 
-    private func row(_ source: DeploymentSource, store: SourcesStore) -> some View {
+    private func row(_ source: DeploymentSource) -> some View {
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(source.displayName).lineLimit(2)
-                Text([source.displayReference, source.target ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.subheadline)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(source.shortName).font(.body.weight(.medium)).lineLimit(1)
+                Text([source.owner, source.displayReference, source.target ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
             }
-            Spacer(minLength: 0)
+            Spacer(minLength: 8)
             if store.triggering == source.id {
                 ProgressView()
             } else {
-                Button("Reconcile \(source.displayName)", systemImage: "arrow.triangle.2.circlepath.circle") {
-                    confirming = source
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .imageScale(.large)
-                .disabled(store.triggering != nil)
+                Button("Reconcile") { confirming = source }
+                    .buttonStyle(RowButtonStyle())
+                    .disabled(store.triggering != nil)
+                    .accessibilityLabel("Reconcile \(source.shortName)")
             }
         }
+        .padding(.vertical, 3)
         .swipeActions {
             Button("Remove", systemImage: "trash", role: .destructive) { store.remove(source) }
             Button("Edit", systemImage: "pencil") { editing = EditedSource(original: source) }
@@ -120,36 +126,24 @@ private struct EditedSource: Identifiable {
 private struct SyncWindowRow: View {
     let window: SyncWindow
 
-    private var summary: String {
-        switch (window.kind, window.active) {
-        case (.deny, true): "Blocking deployments now"
-        case (.deny, false): "Not blocking"
-        case (.allow, true): "Allowing deployments now"
-        case (.allow, false): "Closed"
-        default: window.active ? "Active" : "Inactive"
-        }
-    }
-
     private var isBlocking: Bool {
         (window.kind == .deny && window.active) || (window.kind == .allow && !window.active)
     }
 
+    private var summary: String {
+        guard isBlocking else { return "Deployments allowed" }
+        return window.manualSync ? "Blocking automatic deployments" : "Blocking deployments"
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(window.name)
-            HStack(spacing: 4) {
-                Text(summary).foregroundStyle(isBlocking ? .orange : .secondary)
-                if let change = window.active ? window.activeUntil : window.nextStart {
-                    Text(window.active ? "· ends" : "· starts").foregroundStyle(.secondary)
-                    RelativeDate(date: change).foregroundStyle(.secondary)
+        StatusRow(color: isBlocking ? .orange : .green, status: summary, title: window.name) {
+            Text(window.scope.isEmpty ? summary : "\(summary) · \(window.scope.joined(separator: ", "))")
+        } trailing: {
+            if let change = window.active ? window.activeUntil : window.nextStart {
+                HStack(spacing: 4) {
+                    Text(window.active ? "ends" : "starts")
+                    RelativeDate(date: change)
                 }
-            }
-            .font(.subheadline)
-            Text(window.scope.isEmpty ? "All deployments" : window.scope.joined(separator: ", "))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            if isBlocking, window.manualSync {
-                Text("Reconciling from Docmote is still allowed").font(.footnote).foregroundStyle(.secondary)
             }
         }
     }
@@ -204,6 +198,8 @@ private struct SourceEditor: View {
                     Text("Only needed if the repository has a .doco-cd.<target>.yml file.")
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.canvas)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .navigationTitle(isNew ? "Add Source" : "Edit Source")

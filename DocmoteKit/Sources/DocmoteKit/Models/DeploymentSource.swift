@@ -37,6 +37,12 @@ public struct DeploymentSource: Codable, Hashable, Identifiable, Sendable {
         return name.hasSuffix(".git") ? String(name.dropLast(4)) : name
     }
 
+    /// `repo`, from `github.com/me/repo`.
+    public var shortName: String { displayName.split(separator: "/").last.map(String.init) ?? displayName }
+
+    /// `github.com/me`, from `github.com/me/repo`.
+    public var owner: String { displayName.split(separator: "/").dropLast().joined(separator: "/") }
+
     public var displayReference: String {
         for prefix in ["refs/heads/", "refs/tags/"] where reference.hasPrefix(prefix) {
             return String(reference.dropFirst(prefix.count))

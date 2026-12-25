@@ -16,14 +16,12 @@ struct ProjectDetailView: View {
     private var isBusy: Bool { store.runningAction != nil || connection.sources.triggering != nil }
 
     var body: some View {
-        List {
+        ThemedList {
             StaleNotice(resource: store.resource)
             if !store.containers.isEmpty {
-                if let provenance = store.provenance {
-                    provenanceSection(provenance)
-                }
+                actions
                 containersSection
-                actionsSection
+                if let provenance = store.provenance { provenanceSection(provenance) }
             }
         }
         .overlay {
@@ -33,70 +31,80 @@ struct ProjectDetailView: View {
         }
         .navigationTitle(store.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    // Some containers are up and others aren't, so the main button only offers Stop.
+                    if isRunning { menuItem(.start) }
+                    menuItem(.recreate)
+                } label: {
+                    Label("More Actions", systemImage: "ellipsis")
+                }
+                .disabled(isBusy || store.containers.isEmpty)
+            }
+        }
         .refreshable { await store.load() }
         .autoRefresh(every: { .seconds(10) }) {
             // The action reloads when it finishes.
             if store.runningAction == nil { await store.load() }
         }
-        .confirmationDialog(
-            confirming.map { "\($0.label) \($0.service ?? store.name)?" } ?? "",
-            isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
-            titleVisibility: .visible,
-            presenting: confirming
-        ) { write in
-            Button(write.label, role: write.isStop ? .destructive : nil) {
-                Task { await perform(write) }
-            }
-        } message: { write in
-            Text(explanation(of: write))
-        }
+        .confirm(
+            $confirming, title: { "\($0.label) \($0.service ?? store.name)?" }, message: { explanation(of: $0) },
+            button: \.label, isDestructive: \.isStop, action: perform)
         .errorAlert("Action Failed", $store.actionError)
         .errorAlert("Couldn’t Reconcile", $reconcileError)
         .sheet(item: $followed) { FollowedRunSheet(run: $0, connection: connection) }
     }
 
-    private func provenanceSection(_ provenance: Provenance) -> some View {
-        Section("Deployed from") {
-            if let source = provenance.source {
-                LabeledContent("Repository", value: source.displayName)
-                if !source.reference.isEmpty { LabeledContent("Reference", value: source.displayReference) }
-            } else if let repository = provenance.repository {
-                LabeledContent("Repository", value: repository)
-            }
-            if let commit = provenance.commit {
-                LabeledContent("Revision") {
-                    Text(commit.prefix(12)).font(.body.monospaced())
+    private var isRunning: Bool { store.containers.contains { $0.state == "running" } }
+
+    private var actions: some View {
+        Section {
+            HStack(spacing: 10) {
+                if let source = store.provenance?.source, source.isComplete {
+                    actionButton(.reconcile(source), isWorking: connection.sources.triggering != nil)
                 }
-                .contextMenu {
-                    Button("Copy Full Revision", systemImage: "doc.on.doc") { UIPasteboard.general.string = commit }
-                }
+                if isRunning { actionButton(.action(.restart)) }
+                actionButton(.action(isRunning ? .stop : .start))
             }
-            if let date = provenance.deployedAt {
-                LabeledContent("Deployed") { RelativeDate(date: date) }
-            }
-            if let source = provenance.source, source.isComplete {
-                Button("Reconcile Now", systemImage: "arrow.triangle.2.circlepath") {
-                    confirming = .reconcile(source)
-                }
-                .disabled(isBusy)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+        } footer: {
+            if let action = store.runningAction, action == .recreate || (action == .start && isRunning) {
+                Text("\(action.label) in progress…")
             }
         }
     }
 
+    private func actionButton(_ write: PendingWrite, isWorking: Bool? = nil) -> some View {
+        Button {
+            confirming = write
+        } label: {
+            VStack(spacing: 6) {
+                if isWorking ?? (store.runningAction == write.action) {
+                    ProgressView().frame(height: 20)
+                } else {
+                    Image(systemName: write.symbol).font(.body.weight(.medium)).frame(height: 20)
+                }
+                Text(write.label)
+            }
+            .foregroundStyle(write.isStop ? Color.red : Color.primary)
+        }
+        .buttonStyle(ActionButtonStyle())
+        .disabled(isBusy)
+    }
+
+    private func menuItem(_ action: ProjectAction) -> some View {
+        Button("\(action.label) All", systemImage: action.symbol) { confirming = .action(action) }
+    }
+
     private var containersSection: some View {
-        Section("Containers") {
+        Section {
             ForEach(store.containers) { container in
-                HStack(spacing: 12) {
-                    HealthIcon(level: container.health)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(container.service)
-                        Text(container.status).font(.subheadline).foregroundStyle(.secondary)
-                        Text(container.image)
-                            .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    }
+                StatusRow(color: container.health.color, status: container.health.label, title: container.service) {
+                    Text(container.shortImage).monospaced()
+                } trailing: {
+                    Text(container.status)
                 }
                 .contextMenu {
                     Button("Recreate \(container.service)", systemImage: "arrow.trianglehead.2.clockwise") {
@@ -106,28 +114,30 @@ struct ProjectDetailView: View {
                     Button("Copy Image", systemImage: "doc.on.doc") { UIPasteboard.general.string = container.image }
                 }
             }
+        } header: {
+            SectionTitle("Containers")
         }
     }
 
-    private var actionsSection: some View {
+    private func provenanceSection(_ provenance: Provenance) -> some View {
         Section {
-            ForEach(ProjectAction.allCases, id: \.self) { action in
-                Button {
-                    confirming = .action(action)
-                } label: {
-                    HStack {
-                        Label(action.label, systemImage: action.symbol)
-                        Spacer()
-                        if store.runningAction == action { ProgressView() }
+            if let repository = provenance.source?.displayName ?? provenance.repository {
+                DetailRow("Repository", repository)
+            }
+            if let source = provenance.source, !source.reference.isEmpty {
+                DetailRow("Reference", source.displayReference)
+            }
+            if let commit = provenance.commit {
+                DetailRow("Revision", String(commit.prefix(7)), monospaced: true)
+                    .contextMenu {
+                        Button("Copy Full Revision", systemImage: "doc.on.doc") { UIPasteboard.general.string = commit }
                     }
-                }
-                .tint(action == .stop ? .red : nil)
-                .disabled(isBusy)
+            }
+            if let date = provenance.deployedAt {
+                DetailRow("Deployed") { RelativeDate(date: date) }
             }
         } header: {
-            Text("Actions")
-        } footer: {
-            if store.runningAction != nil { Text("Waiting for Docker to finish…") }
+            SectionTitle("Source")
         }
     }
 
@@ -171,6 +181,12 @@ struct ProjectDetailView: View {
 private enum PendingWrite {
     case action(ProjectAction, service: String? = nil)
     case reconcile(DeploymentSource)
+
+    var action: ProjectAction? {
+        if case .action(let action, _) = self { action } else { nil }
+    }
+
+    var symbol: String { action?.symbol ?? "arrow.triangle.2.circlepath" }
 
     var label: String {
         switch self {

@@ -6,36 +6,55 @@ struct SettingsView: View {
     let connection: Connection
     @State private var health = ResourceStore<String>()
     @State private var isConfirming = false
+    @AppStorage(Appearance.key) private var appearance = Appearance.dark
 
     var body: some View {
-        List {
-            Section("Server") {
-                LabeledContent("Address", value: connection.isDemo ? "Sample data" : connection.client.configuration.baseURL.absoluteString)
-                LabeledContent("Docker context", value: connection.client.configuration.context ?? "default")
-                LabeledContent("Access", value: connection.client.configuration.writeKey == nil ? "Read only" : "Read and write")
-                LabeledContent("Health") {
-                    if let error = health.error {
-                        Text(error.localizedDescription).foregroundStyle(.red)
+        ThemedList {
+            Section {
+                DetailRow("Address", connection.isDemo ? "Sample data" : connection.client.configuration.baseURL.absoluteString)
+                DetailRow("Docker context", connection.client.configuration.context ?? "default")
+                DetailRow("Access", connection.client.configuration.writeKey == nil ? "Read only" : "Read and write")
+                DetailRow("Health") {
+                    if health.error != nil {
+                        Text("Problem").foregroundStyle(.red)
                     } else if let value = health.value {
                         Text(value.capitalized).foregroundStyle(.green)
                     } else {
                         ProgressView()
                     }
                 }
+            } header: {
+                SectionTitle("Server")
+            } footer: {
+                if let error = health.error { Text(error.localizedDescription) }
             }
+
+            Section {
+                Picker("Appearance", selection: $appearance) {
+                    ForEach(Appearance.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            } header: {
+                SectionTitle("Appearance")
+            }
+
             Section {
                 Button(connection.isDemo ? "Leave Sample Data" : "Disconnect", role: .destructive) {
                     if connection.isDemo { model.disconnect() } else { isConfirming = true }
                 }
+                .font(.subheadline)
             } footer: {
-                if !connection.isDemo { Text("Removes the API keys from this device. To change a key or the address, disconnect and connect again.") }
+                if !connection.isDemo { Text("Removes the keys from this device. Do this to change a key or the address.") }
             }
         }
         .navigationTitle("Settings")
         .refreshable { await check() }
         .autoRefresh(every: { .seconds(30) }) { await check() }
-        .confirmationDialog("Disconnect from this server?", isPresented: $isConfirming, titleVisibility: .visible) {
+        .alert("Disconnect from this server?", isPresented: $isConfirming) {
             Button("Disconnect", role: .destructive) { model.disconnect() }
+            Button("Cancel", role: .cancel) {}
         }
     }
 

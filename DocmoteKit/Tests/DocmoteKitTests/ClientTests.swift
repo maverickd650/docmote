@@ -179,4 +179,33 @@ struct ModelTests {
         #expect(container("registry:5000/doco-cd@sha256:abc").isDocoCD)
         #expect(!container("ghcr.io/me/doco-cd-helper:1").isDocoCD)
     }
+
+    private func run(repository: String?, stacks: [String], status: Run.Status = .succeeded) -> Run {
+        Run(id: "1", trigger: .poll, status: status, repository: repository,
+            deployments: stacks.map { .init(stack: $0, context: "default") }, message: "poll jobs complete",
+            createdAt: .now, updatedAt: .now)
+    }
+
+    @Test func runTitlesStayShort() {
+        #expect(run(repository: "me/home-ops", stacks: ["web"]).title == "web")
+        #expect(run(repository: "me/home-ops", stacks: ["00-frr", "01-dexd", "02-traefik"]).title == "home-ops")
+        #expect(run(repository: "scheduled:backup-1", stacks: []).title == "backup-1")
+        #expect(run(repository: nil, stacks: ["a", "b"]).title == "2 projects")
+    }
+
+    @Test func successMessagesAreNoise() {
+        #expect(run(repository: nil, stacks: []).notableMessage == nil)
+        #expect(run(repository: nil, stacks: [], status: .failed).notableMessage == "poll jobs complete")
+    }
+
+    @Test func shortNames() {
+        func image(_ image: String) -> String {
+            ComposeContainer(id: "1", name: "n", image: image, service: "s", state: "running", status: "", exitCode: 0).shortImage
+        }
+        #expect(image("registry:5000/me/vault:2.4.1@sha256:abc") == "vault:2.4.1")
+        #expect(image("traefik:v3") == "traefik:v3")
+        #expect(image("sha256:0123456789abcdef") == "sha256:0123456789ab")
+        let source = DeploymentSource(url: "https://github.com/me/stacks.git")
+        #expect(source.shortName == "stacks" && source.owner == "github.com/me")
+    }
 }

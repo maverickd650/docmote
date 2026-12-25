@@ -13,21 +13,11 @@ struct ProjectsView: View {
     }
 
     var body: some View {
-        List {
+        ThemedList {
             StaleNotice(resource: store.resource)
-            ForEach(visible) { project in
-                NavigationLink(value: project) {
-                    HStack(spacing: 12) {
-                        HealthIcon(level: project.health)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(project.name)
-                            Text(project.states.map { "\($0.count) \($0.state)" }.joined(separator: ", "))
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }
+            section("Needs attention") { $0 == .bad || $0 == .warning }
+            section("Running") { $0 == .good }
+            section("Not running") { $0 == .idle }
         }
         .overlay {
             if !search.isEmpty, visible.isEmpty, store.resource.value?.isEmpty == false {
@@ -46,5 +36,25 @@ struct ProjectsView: View {
         }
         .refreshable { await store.load() }
         .autoRefresh(every: { .seconds(15) }) { await store.load() }
+    }
+
+    @ViewBuilder
+    private func section(_ title: String, where matches: (HealthLevel) -> Bool) -> some View {
+        let projects = visible.filter { matches($0.health) }
+        if !projects.isEmpty {
+            Section {
+                ForEach(projects) { project in
+                    NavigationLink(value: project) {
+                        StatusRow(color: project.health.color, status: project.health.label, title: project.name) {
+                            Text(project.summary)
+                        } trailing: {
+                            EmptyView()
+                        }
+                    }
+                }
+            } header: {
+                SectionTitle("\(title) · \(projects.count)")
+            }
+        }
     }
 }

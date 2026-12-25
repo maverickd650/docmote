@@ -60,12 +60,24 @@ public struct Run: Decodable, Identifiable, Hashable, Sendable {
         case updatedAt = "updated_at"
     }
 
-    /// The most useful short name: the stacks touched, else the repository.
+    /// The projects this run touched, in the order doco-cd reported them.
+    public var projects: [String] { (deployments ?? []).compactMap(\.stack) }
+
+    /// A name short enough for one line: the only project touched, else the repository.
     public var title: String {
-        let stacks = (deployments ?? []).compactMap(\.stack)
-        if !stacks.isEmpty { return stacks.joined(separator: ", ") }
-        guard let repository, !repository.isEmpty else { return "Unknown source" }
-        return repository.hasPrefix("scheduled:") ? String(repository.dropFirst("scheduled:".count)) : repository
+        if projects.count == 1 { return projects[0] }
+        guard let repository, !repository.isEmpty else {
+            return projects.isEmpty ? "Unknown source" : "\(projects.count) projects"
+        }
+        if repository.hasPrefix("scheduled:") { return String(repository.dropFirst("scheduled:".count)) }
+        if repository == "multiple" { return "Several sources" }
+        return repository.split(separator: "/").last.map(String.init) ?? repository
+    }
+
+    /// The message, unless it only repeats that the run succeeded.
+    public var notableMessage: String? {
+        guard let message, !message.isEmpty else { return nil }
+        return status == .succeeded && trigger != .mirrorCompaction ? nil : message
     }
 
     public func duration(now: Date = .now) -> TimeInterval? {

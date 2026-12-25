@@ -11,15 +11,6 @@ extension HealthLevel {
         }
     }
 
-    var symbol: String {
-        switch self {
-        case .good: "checkmark.circle.fill"
-        case .idle: "stop.circle"
-        case .warning: "exclamationmark.circle.fill"
-        case .bad: "xmark.octagon.fill"
-        }
-    }
-
     var label: String {
         switch self {
         case .good: "Healthy"
@@ -30,34 +21,24 @@ extension HealthLevel {
     }
 }
 
-struct HealthIcon: View {
-    let level: HealthLevel
-
-    var body: some View {
-        Image(systemName: level.symbol)
-            .foregroundStyle(level.color)
-            .accessibilityLabel(level.label)
-    }
-}
-
 extension Run.Status {
     var color: Color {
         switch self {
         case .succeeded: .green
         case .failed: .red
-        case .running, .accepted: .blue
+        case .running, .accepted: .accentColor
         default: .secondary
         }
     }
 
     var symbol: String {
         switch self {
-        case .succeeded: "checkmark.circle.fill"
-        case .failed: "xmark.octagon.fill"
-        case .running: "arrow.triangle.2.circlepath.circle.fill"
-        case .accepted: "clock.fill"
-        case .skipped: "forward.circle"
-        default: "questionmark.circle"
+        case .succeeded: "checkmark"
+        case .failed: "xmark"
+        case .running: "arrow.triangle.2.circlepath"
+        case .accepted: "clock"
+        case .skipped: "forward.fill"
+        default: "questionmark"
         }
     }
 
@@ -73,17 +54,6 @@ extension Run.Trigger {
         case .mirrorCompaction: "Mirror compaction"
         default: rawValue
         }
-    }
-}
-
-struct RunStatusIcon: View {
-    let status: Run.Status
-
-    var body: some View {
-        Image(systemName: status.symbol)
-            .foregroundStyle(status.color)
-            .symbolEffect(.pulse, isActive: status.isActive)
-            .accessibilityLabel(status.label)
     }
 }
 

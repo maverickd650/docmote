@@ -6,11 +6,28 @@ struct RunsView: View {
 
     private var store: RunsStore { connection.runs }
 
+    private struct Day: Identifiable {
+        let id: Date
+        let runs: [Run]
+    }
+
+    private var days: [Day] {
+        Dictionary(grouping: store.resource.value ?? []) { Calendar.current.startOfDay(for: $0.createdAt) }
+            .sorted { $0.key > $1.key }
+            .map { Day(id: $0.key, runs: $0.value) }
+    }
+
     var body: some View {
-        List {
+        ThemedList {
             StaleNotice(resource: store.resource)
-            ForEach(store.resource.value ?? []) { run in
-                NavigationLink(value: run.id) { RunRow(run: run) }
+            ForEach(days) { day in
+                Section {
+                    ForEach(day.runs) { run in
+                        NavigationLink(value: run.id) { RunRow(run: run) }
+                    }
+                } header: {
+                    SectionTitle(Self.name(of: day.id))
+                }
             }
         }
         .overlay {
@@ -31,7 +48,7 @@ struct RunsView: View {
                     Picker("Status", selection: Bindable(store).filter) {
                         Text("All").tag(Run.Status?.none)
                         ForEach(Run.Status.known, id: \.self) { status in
-                            Label(status.label, systemImage: status.symbol).tag(Run.Status?.some(status))
+                            Text(status.label).tag(Run.Status?.some(status))
                         }
                     }
                     .pickerStyle(.menu)
@@ -43,34 +60,40 @@ struct RunsView: View {
                     }
                     .pickerStyle(.menu)
                 } label: {
-                    Label("Filter", systemImage: store.isFiltered
-                        ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                    Label("Filter", systemImage: "line.3.horizontal.decrease")
+                        .foregroundStyle(store.isFiltered ? Color.accentColor : Color.primary)
                 }
             }
         }
         .refreshable { await store.load() }
-        .autoRefresh(id: "\(store.filter?.rawValue ?? "") \(store.trigger?.rawValue ?? "")", every: { store.refreshInterval }) { await store.load() }
+        .autoRefresh(
+            id: "\(store.filter?.rawValue ?? "") \(store.trigger?.rawValue ?? "")", every: { store.refreshInterval }
+        ) { await store.load() }
+    }
+
+    private static func name(of day: Date) -> String {
+        if Calendar.current.isDateInToday(day) { return "Today" }
+        if Calendar.current.isDateInYesterday(day) { return "Yesterday" }
+        return day.formatted(.dateTime.weekday(.wide).day().month(.wide))
     }
 }
 
 struct RunRow: View {
     let run: Run
 
+    private var subtitle: String {
+        if let message = run.notableMessage { return message }
+        return run.projects.count > 1 ? "\(run.trigger.label) · \(run.projects.count) projects" : run.trigger.label
+    }
+
     var body: some View {
-        HStack(spacing: 12) {
-            RunStatusIcon(status: run.status)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(run.title).lineLimit(1)
-                HStack(spacing: 4) {
-                    Text(run.trigger.label)
-                    Text(verbatim: "·")
-                    RelativeDate(date: run.createdAt)
-                }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                if run.status == .failed || run.status == .skipped, let message = run.message {
-                    Text(message).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
-                }
+        StatusRow(color: run.status.color, status: run.status.label, title: run.title) {
+            Text(subtitle)
+        } trailing: {
+            if run.status.isActive {
+                Text(run.status.label)
+            } else {
+                Text(run.createdAt, format: .dateTime.hour().minute()).monospacedDigit()
             }
         }
     }

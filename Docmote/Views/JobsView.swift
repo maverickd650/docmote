@@ -9,21 +9,11 @@ struct JobsView: View {
     private var store: JobsStore { connection.jobs }
 
     var body: some View {
-        List {
+        ThemedList {
             StaleNotice(resource: store.resource)
             ForEach(store.resource.value ?? []) { job in
-                HStack(spacing: 12) {
-                    JobSummary(job: job)
-                    Spacer(minLength: 0)
-                    if store.triggering == job.id {
-                        ProgressView()
-                    } else {
-                        Button("Run \(job.name)", systemImage: "play.circle") { confirming = job }
-                            .labelStyle(.iconOnly)
-                            .buttonStyle(.borderless)
-                            .imageScale(.large)
-                            .disabled(!job.enabled || store.triggering != nil)
-                    }
+                JobRow(job: job, isStarting: store.triggering == job.id, canRun: store.triggering == nil) {
+                    confirming = job
                 }
             }
         }
@@ -36,59 +26,49 @@ struct JobsView: View {
         .navigationTitle("Jobs")
         .refreshable { await store.load() }
         .autoRefresh(every: { .seconds(15) }) { await store.load() }
-        .confirmationDialog(
-            confirming.map { "Run \($0.name) now?" } ?? "",
-            isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
-            titleVisibility: .visible,
-            presenting: confirming
+        .confirm(
+            $confirming, title: { "Run \($0.name) now?" },
+            message: { _ in "This runs it once and leaves its schedule as it is." }, button: { _ in "Run" }
         ) { job in
-            Button("Run Now") {
-                Task {
-                    if let id = await store.trigger(job) { followed = FollowedRun(id: id) }
-                }
-            }
+            if let id = await store.trigger(job) { followed = FollowedRun(id: id) }
         }
         .errorAlert("Couldn’t Run Job", Bindable(store).actionError)
         .sheet(item: $followed) { FollowedRunSheet(run: $0, connection: connection) }
     }
 }
 
-private struct JobSummary: View {
+private struct JobRow: View {
     let job: ScheduledJob
+    let isStarting: Bool
+    let canRun: Bool
+    let run: @MainActor () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(job.name)
-            HStack(spacing: 4) {
-                if let stack = job.stack {
-                    Text(stack)
-                    Text(verbatim: "·")
-                }
-                Text(job.schedule ?? "No schedule").monospaced()
-            }
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-
+        StatusRow(
+            color: job.lastRun?.status.color ?? .secondary, status: job.lastRun?.status.label ?? "No known runs",
+            title: job.name
+        ) {
             if let error = job.scheduleError, !error.isEmpty {
-                Text(error).font(.footnote).foregroundStyle(.red)
-            } else if !job.enabled {
-                Text("Disabled").font(.footnote).foregroundStyle(.secondary)
-            } else if let next = job.nextRunAt {
-                HStack(spacing: 4) {
-                    Text("Next")
-                    RelativeDate(date: next)
+                Text(error).foregroundStyle(.red)
+            } else {
+                HStack(spacing: 5) {
+                    Text(job.schedule ?? "No schedule").monospaced()
+                    Text(verbatim: "·")
+                    if !job.enabled {
+                        Text("disabled")
+                    } else if let next = job.nextRunAt {
+                        RelativeDate(date: next)
+                    }
                 }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
             }
-
-            if let run = job.lastRun {
-                HStack(spacing: 4) {
-                    RunStatusIcon(status: run.status)
-                    RelativeDate(date: run.createdAt)
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+        } trailing: {
+            if isStarting {
+                ProgressView()
+            } else {
+                Button("Run", action: run)
+                    .buttonStyle(RowButtonStyle())
+                    .disabled(!job.enabled || !canRun)
+                    .accessibilityLabel("Run \(job.name)")
             }
         }
     }

@@ -9,14 +9,14 @@ struct RunDetailView: View {
     }
 
     var body: some View {
-        List {
+        ThemedList {
             StaleNotice(resource: store.resource)
             if let run = store.resource.value { content(run) }
         }
         .overlay {
             ResourcePlaceholder(resource: store.resource, isEmpty: false, title: "", symbol: "", message: "")
         }
-        .navigationTitle(store.resource.value?.title ?? "Run")
+        .navigationTitle("Run")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await store.load() }
         .task { await store.follow() }
@@ -25,42 +25,85 @@ struct RunDetailView: View {
     @ViewBuilder
     private func content(_ run: Run) -> some View {
         Section {
-            LabeledContent("Status") {
-                Label { Text(run.status.label) } icon: { RunStatusIcon(status: run.status) }
+            header(run)
+                .frame(maxWidth: .infinity)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+        }
+
+        if let message = run.notableMessage {
+            Section {
+                Text(message)
+                    .font(.footnote.monospaced())
+                    .foregroundStyle(run.status == .failed ? Color.red : Color.primary)
+                    .textSelection(.enabled)
             }
-            LabeledContent("Trigger", value: run.trigger.label)
-            LabeledContent("Created") { Text(run.createdAt, format: .dateTime.day().month().hour().minute().second()) }
-            if run.startedAt != nil {
-                LabeledContent("Duration") {
-                    TimelineView(.periodic(from: .now, by: 1)) { timeline in
-                        Text(Self.format(run.duration(now: timeline.date) ?? 0)).monospacedDigit()
-                    }
+        }
+
+        if let deployments = run.deployments, !deployments.isEmpty {
+            Section {
+                ForEach(Array(deployments.enumerated()), id: \.offset) { _, deployment in
+                    DeploymentRow(deployment: deployment)
+                }
+            } header: {
+                SectionTitle(deployments.count == 1 ? "Project" : "\(deployments.count) projects")
+            }
+        }
+
+        Section {
+            if let repository = run.repository { DetailRow("Repository", repository) }
+            if let target = run.target, !target.isEmpty { DetailRow("Target", target) }
+            if let revision = run.revision, !revision.isEmpty { DetailRow("Revision", revision) }
+            DetailRow("Job ID", run.id, monospaced: true)
+                .contextMenu {
+                    Button("Copy Job ID", systemImage: "doc.on.doc") { UIPasteboard.general.string = run.id }
+                }
+        } header: {
+            SectionTitle("Details")
+        }
+    }
+
+    private func header(_ run: Run) -> some View {
+        VStack(spacing: 6) {
+            ZStack {
+                Circle().fill(run.status.color.opacity(0.15))
+                if run.status.isActive {
+                    ProgressView()
+                } else {
+                    Image(systemName: run.status.symbol).font(.title3.weight(.bold)).foregroundStyle(run.status.color)
                 }
             }
-        }
+            .frame(width: 52, height: 52)
+            .padding(.bottom, 6)
+            .accessibilityHidden(true)
 
-        if let message = run.message, !message.isEmpty {
-            Section("Message") {
-                Text(message).font(.callout.monospaced()).textSelection(.enabled)
-            }
-        }
+            Text(run.status.label).font(.title2.weight(.semibold))
+            Text(run.title).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
 
-        ForEach(Array((run.deployments ?? []).enumerated()), id: \.offset) { _, deployment in
-            Section {
-                LabeledContent("Docker context", value: deployment.context)
-                ForEach(deployment.diagnostics ?? [], id: \.self) { DiagnosticRow(diagnostic: $0) }
-            } header: {
-                Text(deployment.stack ?? "Deployment")
+            HStack(spacing: 5) {
+                Text(run.trigger.label)
+                Text(verbatim: "·")
+                Text(run.createdAt, format: .dateTime.day().month().hour().minute())
+                if run.startedAt != nil {
+                    Text(verbatim: "·")
+                    duration(run)
+                }
             }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
         }
+        .padding(.vertical, 8)
+    }
 
-        Section("Source") {
-            if let repository = run.repository { LabeledContent("Repository", value: repository) }
-            if let target = run.target, !target.isEmpty { LabeledContent("Target", value: target) }
-            if let revision = run.revision, !revision.isEmpty { LabeledContent("Revision", value: revision) }
-            LabeledContent("Job ID") {
-                Text(run.id).font(.footnote.monospaced()).textSelection(.enabled)
+    @ViewBuilder
+    private func duration(_ run: Run) -> some View {
+        if run.status.isActive {
+            TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                Text(Self.format(run.duration(now: timeline.date) ?? 0)).monospacedDigit()
             }
+            .fixedSize()
+        } else {
+            Text(Self.format(run.duration() ?? 0))
         }
     }
 
@@ -68,6 +111,23 @@ struct RunDetailView: View {
         interval < 10
             ? interval.formatted(.number.precision(.fractionLength(1))) + " s"
             : Duration.seconds(interval).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .narrow))
+    }
+}
+
+private struct DeploymentRow: View {
+    let deployment: Run.Deployment
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(deployment.stack ?? "Unnamed project").font(.subheadline.weight(.medium))
+                Spacer(minLength: 8)
+                if deployment.context != "default" {
+                    Text(deployment.context).font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            ForEach(deployment.diagnostics ?? [], id: \.self) { DiagnosticRow(diagnostic: $0) }
+        }
     }
 }
 
@@ -89,9 +149,8 @@ private struct DiagnosticRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(diagnostic.service)
-            Text(details.joined(separator: ", ")).font(.subheadline).foregroundStyle(.red)
-            Text(diagnostic.container).font(.caption.monospaced()).foregroundStyle(.secondary)
+            Text(diagnostic.container).font(.footnote.monospaced())
+            Text(details.joined(separator: ", ")).font(.footnote).foregroundStyle(.red)
         }
     }
 }
@@ -116,5 +175,6 @@ struct FollowedRunSheet: View {
                 }
         }
         .presentationDetents([.medium, .large])
+        .presentationBackground(Theme.canvas)
     }
 }

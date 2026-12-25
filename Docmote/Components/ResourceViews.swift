@@ -35,7 +35,7 @@ struct StaleNotice<Value: Sendable>: View {
             Section {
                 Label {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Showing the last data received").font(.subheadline.weight(.semibold))
+                        Text("Showing the last data received").font(.subheadline.weight(.medium))
                         Text(error.localizedDescription).font(.footnote).foregroundStyle(.secondary)
                     }
                 } icon: {
@@ -54,6 +54,25 @@ extension View {
         _ load: @escaping @MainActor () async -> Void
     ) -> some View {
         modifier(AutoRefresh(id: id, interval: interval, load: load))
+    }
+
+    /// Asks before anything that changes the server.
+    func confirm<Item>(
+        _ item: Binding<Item?>, title: (Item) -> String, message: (Item) -> String, button: (Item) -> String,
+        isDestructive: (Item) -> Bool = { _ in false }, action: @escaping @MainActor (Item) async -> Void
+    ) -> some View {
+        alert(
+            item.wrappedValue.map(title) ?? "",
+            isPresented: Binding(get: { item.wrappedValue != nil }, set: { if !$0 { item.wrappedValue = nil } }),
+            presenting: item.wrappedValue
+        ) { value in
+            Button(button(value), role: isDestructive(value) ? .destructive : nil) {
+                Task { await action(value) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { value in
+            Text(message(value))
+        }
     }
 
     func errorAlert(_ title: String, _ error: Binding<DocoError?>) -> some View {
