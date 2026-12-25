@@ -53,28 +53,23 @@ Docmote uses an **inspect** key for browsing and a **write** key for actions. It
 | Stop project | POST | `/v1/api/project/{projectName}/stop` | `context` | `projects:control` (write) | none | |
 | Restart project | POST | `/v1/api/project/{projectName}/restart` | `timeout` (30), `context` | `projects:control` (write) | none | |
 | Recreate project | POST | `/v1/api/project/{projectName}/recreate` | `service` (optional), `timeout` (30), `context` | `projects:control` (write) | none | `409` if the source can't be verified or the commit can't be exported |
+| Jobs list | GET | `/v1/api/jobs` | `stack`, `context` | `jobs:read` (read) | none | |
+| Run job | POST | `/v1/api/job/{jobName}/run` | `stack`, `wait` (true), `context` | `jobs:trigger` (write) | none | `200`, `202`, `404`, `409` |
+| Sync windows | GET | `/v1/api/sync-windows` | `repository`, `deployment`, `context`, `origin` (`automatic`) | `sync_windows:read` (read) | none | |
 
 ### Poll config body (`POST /v1/api/poll/run`)
 
 A JSON array. Each item needs `url` (the Git clone URL). Upstream examples also show `reference` and
 `deployments` (each with `name`, `working_dir`, `env_files`, `"pause": true`). `run_once`, `interval` and
 `schedule` are ignored for API-triggered polls. Full field list: doco-cd's Poll Settings docs page.
-Docmote sends the user's poll config as opaque JSON; it does not model it.
-
-## Later (not v1, ask before using)
-
-| Feature | Method | Path | Query (default) | Permission (min role) | Documented status codes |
-| --- | --- | --- | --- | --- | --- |
-| Jobs list | GET | `/v1/api/jobs` | `stack`, `context` | `jobs:read` (read) | |
-| Run job | POST | `/v1/api/job/{jobName}/run` | `stack`, `wait` (true), `context` | `jobs:trigger` (write) | `200`, `202`, `404`, `409` |
+Docmote sends `source` (`git` or `oci`), `url`, `reference` and `target`, and nothing else.
 
 ## Never call
 
-These exist upstream but are out of scope for Docmote. Do not add them to `Endpoint`.
+These exist upstream but are out of scope for Docmote. Do not add them to `DocoClient`.
 
 - `DELETE /v1/api/project/{projectName}` (full)
 - `DELETE /v1/api/stack/{stackName}` (full)
 - `POST /v1/api/storage/compact` (write; storage compaction is out of scope)
-- `GET /v1/api/sync-windows` (read; not in scope)
 - All Swarm stack endpoints: `GET /v1/api/stacks`, `GET /v1/api/stack/{stackName}`,
   `POST /v1/api/stack/{stackName}/scale|restart|run`

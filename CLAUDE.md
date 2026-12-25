@@ -11,7 +11,7 @@ Native SwiftUI app for viewing and controlling a doco-cd instance via its REST A
 - Write actions use the write key and must show a confirmation first.
 
 ## Scope
-v1 = Projects, Runs, Settings, ReconcileIntent. Anything else: stop and ask.
+v1 = Projects, Runs, Reconcile (with sync windows), Jobs, Settings, ReconcileIntent. Anything else: stop and ask.
 
 ## Workflow
 - One milestone at a time; finish with tests passing and a short summary.

@@ -78,3 +78,49 @@ struct StoreTests {
         #expect(store.sources == [a])
     }
 }
+
+struct ReconcileOutcomeTests {
+    let source = DeploymentSource(url: "https://token@github.com/example/stacks.git")
+
+    /// Accepts the poll, then answers each check on the run with `run`.
+    private func client(run: String, status: Int = 200) throws -> DocoClient {
+        try makeClient(StubTransport { request in
+            request.httpMethod == "POST"
+                ? (202, #"{"content":"poll jobs started","job_id":"1"}"#, [:])
+                : (status, run, [:])
+        })
+    }
+
+    private func outcome(_ client: DocoClient, limit: Duration = .seconds(5)) async throws -> ReconcileOutcome {
+        try await client.reconcile(source, waitingUpTo: limit, checkingEvery: .milliseconds(5))
+    }
+
+    @Test func waitsForTheResult() async throws {
+        let demo = DocoClient(configuration: DemoTransport.configuration, transport: DemoTransport(runLength: 0.2))
+        let outcome = try await outcome(demo)
+        #expect(!outcome.isFailure)
+        #expect(outcome.summary(of: source) == "Reconciled github.com/example/stacks.")
+    }
+
+    @Test func reportsCapturedFailuresAndSkips() async throws {
+        let failed = try await outcome(client(run: fixture("run_failed")))
+        #expect(failed.isFailure)
+        #expect(failed.summary(of: source) == "Reconciling github.com/example/stacks failed: 1/1 poll jobs failed")
+
+        let skipped = try await outcome(client(run: fixture("run_skipped")))
+        #expect(!skipped.isFailure)
+        #expect(skipped.summary(of: source).hasPrefix("Nothing was deployed from github.com/example/stacks: deployment paused"))
+    }
+
+    @Test func slowOrUnreadableRunsArePending() async throws {
+        let demo = DocoClient(configuration: DemoTransport.configuration, transport: DemoTransport(runLength: 0.9))
+        #expect(try await outcome(demo, limit: .milliseconds(50)) == .pending)
+        let lost = try client(run: #"{"error":"run not found: 1"}"#, status: 404)
+        #expect(try await outcome(lost, limit: .milliseconds(50)) == .pending)
+    }
+
+    @Test func throwsIfItNeverStarted() async throws {
+        let client = try makeClient(StubTransport(status: 403, #"{"error":"insufficient API key permissions"}"#))
+        await #expect(throws: DocoError.forbidden(permission: "poll:trigger", role: "write")) { try await outcome(client) }
+    }
+}

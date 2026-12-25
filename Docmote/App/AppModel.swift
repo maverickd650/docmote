@@ -1,38 +1,21 @@
 import DocmoteKit
-import Foundation
 import Observation
 
 @MainActor @Observable
 final class AppModel {
     private(set) var connection: Connection?
 
-    @ObservationIgnored private let defaults: UserDefaults
-
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-        if let address = defaults.string(forKey: Key.address), let apiKey = Keychain.read(.browse) {
-            let context = defaults.string(forKey: Key.context) ?? ""
-            let writeKey = Keychain.read(.write) ?? ""
-            if let configuration = try? ServerConfiguration(
-                address: address, apiKey: apiKey, writeKey: writeKey, context: context) {
-                connection = makeConnection(configuration)
-            }
-        }
+    init() {
+        connection = SavedServer.configuration().map(makeConnection)
     }
 
     /// Saves the server only once it has answered and accepted the keys.
     func connect(address: String, apiKey: String, writeKey: String, context: String) async throws {
         let configuration = try ServerConfiguration(address: address, apiKey: apiKey, writeKey: writeKey, context: context)
         try await DocoClient(configuration: configuration).verify()
-        try Keychain.write(configuration.apiKey, to: .browse)
-        if let writeKey = configuration.writeKey {
-            try Keychain.write(writeKey, to: .write)
-        } else {
-            Keychain.delete(.write)
-        }
-        defaults.set(configuration.baseURL.absoluteString, forKey: Key.address)
-        defaults.set(configuration.context, forKey: Key.context)
+        try SavedServer.save(configuration)
         connection = makeConnection(configuration)
+        DocmoteShortcuts.updateAppShortcutParameters()
     }
 
     func startDemo() {
@@ -42,28 +25,19 @@ final class AppModel {
 
     func disconnect() {
         if connection?.isDemo == false {
-            Keychain.Item.allCases.forEach(Keychain.delete)
-            defaults.removeObject(forKey: Key.address)
-            defaults.removeObject(forKey: Key.context)
+            SavedServer.forget()
+            DocmoteShortcuts.updateAppShortcutParameters()
         }
         connection = nil
     }
 
     private func makeConnection(_ configuration: ServerConfiguration) -> Connection {
         let client = DocoClient(configuration: configuration)
-        let key = Key.sources + configuration.baseURL.absoluteString
-        let saved = defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([DeploymentSource].self, from: $0) }
-        let defaults = defaults
-        let sources = SourcesStore(client: client, sources: saved ?? []) { sources in
-            defaults.set(try? JSONEncoder().encode(sources), forKey: key)
+        let sources = SourcesStore(client: client, sources: SavedServer.sources()) { sources in
+            SavedServer.save(sources, for: configuration)
+            DocmoteShortcuts.updateAppShortcutParameters()
         }
         return Connection(client: client, sources: sources, isDemo: false)
-    }
-
-    private enum Key {
-        static let address = "server.address"
-        static let context = "server.context"
-        static let sources = "sources."
     }
 }
 

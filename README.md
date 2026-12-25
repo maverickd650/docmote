@@ -6,6 +6,7 @@ A native iOS remote for [doco-cd](https://github.com/kimdre/doco-cd). See what's
 - **Runs:** live status, failure messages and container diagnostics
 - **Reconcile:** poll a Git or OCI source now and follow the result, with sync window status
 - **Jobs:** schedules, last results, and run now
+- **Siri and Shortcuts:** a Reconcile action that asks first, then reports the result
 
 ## Requirements
 
@@ -30,11 +31,15 @@ Plain `http://` works for IP addresses, `.local` names and single-word hostnames
 
 If a login page such as an OIDC proxy sits in front of doco-cd, let `/v1/` through. Docmote never follows redirects, because that could send the API key to another host.
 
+## Shortcuts
+
+Add sources on the Reconcile tab first, then use **Reconcile Source** in Shortcuts, or say "Reconcile with Docmote". It needs the write key and an unlocked device, and always asks for confirmation, so it can't run unattended. If the deployment takes longer than about 20 seconds, it carries on and you check the result in the app.
+
 ## How it's organised
 
 | Path | Contents |
 |---|---|
-| `Docmote/` | SwiftUI views, the keychain, and saved settings |
+| `Docmote/` | SwiftUI views, App Intents, the keychain, and saved settings |
 | `DocmoteKit/` | API client, models, screen state, demo server and tests. Has no UI code, so it also builds on Linux |
 | `docs/api.md` | Notes on the doco-cd API |
 | `fixtures/`, `scripts/` | How to capture sanitised responses from your own server |
