@@ -1,0 +1,63 @@
+import Foundation
+import Observation
+
+@MainActor @Observable
+public final class RunsStore {
+    public let resource = ResourceStore<[Run]>()
+    public var filter: Run.Status? {
+        didSet { if filter != oldValue { resource.reset() } }
+    }
+
+    /// Polls run every few minutes, so they can bury everything else.
+    public var trigger: Run.Trigger? {
+        didSet { if trigger != oldValue { resource.reset() } }
+    }
+
+    private let client: DocoClient
+
+    public init(client: DocoClient) { self.client = client }
+
+    public var isFiltered: Bool { filter != nil || trigger != nil }
+
+    public func load() async {
+        let client = client, filter = filter, trigger = trigger
+        await resource.load {
+            try await client.runs(limit: 200, status: filter, trigger: trigger).sorted { $0.createdAt > $1.createdAt }
+        }
+    }
+
+    /// Check often while something is happening, and rarely otherwise.
+    public var refreshInterval: Duration {
+        (resource.value ?? []).contains { $0.status.isActive } ? .seconds(3) : .seconds(20)
+    }
+}
+
+/// Follows one run until it finishes.
+@MainActor @Observable
+public final class RunStore {
+    public let id: String
+    public let resource = ResourceStore<Run>()
+    private let client: DocoClient
+    private let interval: Duration
+
+    public init(id: String, client: DocoClient, interval: Duration = .seconds(2)) {
+        self.id = id
+        self.client = client
+        self.interval = interval
+    }
+
+    public func load() async {
+        let client = client, id = id
+        await resource.load { try await client.run(id: id) }
+    }
+
+    public func follow() async {
+        while !Task.isCancelled {
+            await load()
+            // A 404 is final: history is in memory, so a restart or eviction loses the run for good.
+            if case .notFound = resource.error { return }
+            if let run = resource.value, resource.error == nil, !run.status.isActive { return }
+            do { try await Task.sleep(for: interval) } catch { return }
+        }
+    }
+}

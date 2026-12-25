@@ -1,6 +1,6 @@
 # Fixtures
 
-Real responses captured from your own doco-cd instance. Models in `Docmote/Models/` are built **only**
+Real responses captured from your own doco-cd instance. Models in `DocmoteKit/Sources/DocmoteKit/Models/` are built **only**
 from these files, and the decoding tests load them. Nothing here is invented.
 
 ## How to capture

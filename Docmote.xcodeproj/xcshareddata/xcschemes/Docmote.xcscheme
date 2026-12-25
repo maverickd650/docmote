@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Scheme
-   LastUpgradeVersion = "2600"
+   LastUpgradeVersion = "2730"
    version = "1.7">
    <BuildAction
       parallelizeBuildables = "YES"
@@ -15,7 +15,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "7D0000000000000000000010"
+               BlueprintIdentifier = "D0C000000000000000000050"
                BuildableName = "Docmote.app"
                BlueprintName = "Docmote"
                ReferencedContainer = "container:Docmote.xcodeproj">
@@ -35,10 +35,10 @@
             parallelizable = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "7D0000000000000000000011"
-               BuildableName = "DocmoteTests.xctest"
-               BlueprintName = "DocmoteTests"
-               ReferencedContainer = "container:Docmote.xcodeproj">
+               BlueprintIdentifier = "DocmoteKitTests"
+               BuildableName = "DocmoteKitTests"
+               BlueprintName = "DocmoteKitTests"
+               ReferencedContainer = "container:DocmoteKit">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -57,7 +57,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "7D0000000000000000000010"
+            BlueprintIdentifier = "D0C000000000000000000050"
             BuildableName = "Docmote.app"
             BlueprintName = "Docmote"
             ReferencedContainer = "container:Docmote.xcodeproj">
@@ -74,7 +74,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "7D0000000000000000000010"
+            BlueprintIdentifier = "D0C000000000000000000050"
             BuildableName = "Docmote.app"
             BlueprintName = "Docmote"
             ReferencedContainer = "container:Docmote.xcodeproj">

@@ -6,166 +6,127 @@
 	objectVersion = 77;
 	objects = {
 
-/* Begin PBXContainerItemProxy section */
-		7D0000000000000000000031 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 7D0000000000000000000001 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 7D0000000000000000000010;
-			remoteInfo = Docmote;
-		};
-/* End PBXContainerItemProxy section */
+/* Begin PBXBuildFile section */
+		D0C000000000000000000001 /* DocmoteKit in Frameworks */ = {isa = PBXBuildFile; productRef = D0C000000000000000000002 /* DocmoteKit */; };
+/* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		7D0000000000000000000004 /* Docmote.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Docmote.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		7D0000000000000000000005 /* DocmoteTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DocmoteTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D0C000000000000000000010 /* Docmote.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Docmote.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D0C000000000000000000011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		D0C000000000000000000012 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		7D0000000000000000000006 /* Docmote */ = {
+		D0C000000000000000000020 /* Docmote */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Docmote;
-			sourceTree = "<group>";
-		};
-		7D0000000000000000000007 /* DocmoteTests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = DocmoteTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		7D0000000000000000000021 /* Frameworks */ = {
+		D0C000000000000000000030 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		7D0000000000000000000024 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
+				D0C000000000000000000001 /* DocmoteKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		7D0000000000000000000002 = {
+		D0C000000000000000000040 = {
 			isa = PBXGroup;
 			children = (
-				7D0000000000000000000006 /* Docmote */,
-				7D0000000000000000000007 /* DocmoteTests */,
-				7D0000000000000000000003 /* Products */,
+				D0C000000000000000000012 /* README.md */,
+				D0C000000000000000000020 /* Docmote */,
+				D0C000000000000000000042 /* Config */,
+				D0C000000000000000000041 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		7D0000000000000000000003 /* Products */ = {
+		D0C000000000000000000041 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				7D0000000000000000000004 /* Docmote.app */,
-				7D0000000000000000000005 /* DocmoteTests.xctest */,
+				D0C000000000000000000010 /* Docmote.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		D0C000000000000000000042 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				D0C000000000000000000011 /* Info.plist */,
+			);
+			path = Config;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		7D0000000000000000000010 /* Docmote */ = {
+		D0C000000000000000000050 /* Docmote */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 7D0000000000000000000043 /* Build configuration list for PBXNativeTarget "Docmote" */;
+			buildConfigurationList = D0C000000000000000000070 /* Build configuration list for PBXNativeTarget "Docmote" */;
 			buildPhases = (
-				7D0000000000000000000020 /* Sources */,
-				7D0000000000000000000021 /* Frameworks */,
-				7D0000000000000000000022 /* Resources */,
+				D0C000000000000000000031 /* Sources */,
+				D0C000000000000000000030 /* Frameworks */,
+				D0C000000000000000000032 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				7D0000000000000000000006 /* Docmote */,
+				D0C000000000000000000020 /* Docmote */,
 			);
 			name = Docmote;
 			packageProductDependencies = (
+				D0C000000000000000000002 /* DocmoteKit */,
 			);
 			productName = Docmote;
-			productReference = 7D0000000000000000000004 /* Docmote.app */;
+			productReference = D0C000000000000000000010 /* Docmote.app */;
 			productType = "com.apple.product-type.application";
-		};
-		7D0000000000000000000011 /* DocmoteTests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 7D0000000000000000000046 /* Build configuration list for PBXNativeTarget "DocmoteTests" */;
-			buildPhases = (
-				7D0000000000000000000023 /* Sources */,
-				7D0000000000000000000024 /* Frameworks */,
-				7D0000000000000000000025 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				7D0000000000000000000030 /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				7D0000000000000000000007 /* DocmoteTests */,
-			);
-			name = DocmoteTests;
-			packageProductDependencies = (
-			);
-			productName = DocmoteTests;
-			productReference = 7D0000000000000000000005 /* DocmoteTests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		7D0000000000000000000001 /* Project object */ = {
+		D0C000000000000000000060 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 2600;
-				LastUpgradeCheck = 2600;
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
 				TargetAttributes = {
-					7D0000000000000000000010 = {
-						CreatedOnToolsVersion = 26.0;
-					};
-					7D0000000000000000000011 = {
-						CreatedOnToolsVersion = 26.0;
-						TestTargetID = 7D0000000000000000000010;
+					D0C000000000000000000050 = {
+						CreatedOnToolsVersion = 27.3;
 					};
 				};
 			};
-			buildConfigurationList = 7D0000000000000000000040 /* Build configuration list for PBXProject "Docmote" */;
+			buildConfigurationList = D0C000000000000000000071 /* Build configuration list for PBXProject "Docmote" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
 				Base,
 			);
-			mainGroup = 7D0000000000000000000002;
+			mainGroup = D0C000000000000000000040;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				D0C000000000000000000003 /* XCLocalSwiftPackageReference "DocmoteKit" */,
+			);
 			preferredProjectObjectVersion = 77;
-			productRefGroup = 7D0000000000000000000003 /* Products */;
+			productRefGroup = D0C000000000000000000041 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				7D0000000000000000000010 /* Docmote */,
-				7D0000000000000000000011 /* DocmoteTests */,
+				D0C000000000000000000050 /* Docmote */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		7D0000000000000000000022 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		7D0000000000000000000025 /* Resources */ = {
+		D0C000000000000000000032 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -175,14 +136,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		7D0000000000000000000020 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		7D0000000000000000000023 /* Sources */ = {
+		D0C000000000000000000031 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -191,40 +145,19 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
-/* Begin PBXTargetDependency section */
-		7D0000000000000000000030 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 7D0000000000000000000010 /* Docmote */;
-			targetProxy = 7D0000000000000000000031 /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
-
 /* Begin XCBuildConfiguration section */
-		7D0000000000000000000041 /* Debug */ = {
+		D0C000000000000000000080 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
-				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
-				GCC_DYNAMIC_NO_PIC = NO;
-				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
-				GCC_PREPROCESSOR_DEFINITIONS = (
-					"DEBUG=1",
-					"$(inherited)",
-				);
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
-				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
@@ -233,25 +166,16 @@
 			};
 			name = Debug;
 		};
-		7D0000000000000000000042 /* Release */ = {
+		D0C000000000000000000081 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
-				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
-				GCC_NO_COMMON_BLOCKS = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MTL_ENABLE_DEBUG_INFO = NO;
-				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_VERSION = 6.0;
@@ -259,19 +183,19 @@
 			};
 			name = Release;
 		};
-		7D0000000000000000000044 /* Debug */ = {
+		D0C000000000000000000082 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Docmote;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Docmote connects to doco-cd on your local network.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -279,27 +203,27 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.docmote;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
-		7D0000000000000000000045 /* Release */ = {
+		D0C000000000000000000083 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Docmote;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Docmote connects to doco-cd on your local network.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -307,79 +231,50 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.docmote;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Release;
-		};
-		7D0000000000000000000047 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.docmote.tests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				TARGETED_DEVICE_FAMILY = 1;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Docmote.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Docmote";
-			};
-			name = Debug;
-		};
-		7D0000000000000000000048 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
-				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.docmote.tests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				TARGETED_DEVICE_FAMILY = 1;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Docmote.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Docmote";
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		7D0000000000000000000040 /* Build configuration list for PBXProject "Docmote" */ = {
+		D0C000000000000000000070 /* Build configuration list for PBXNativeTarget "Docmote" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				7D0000000000000000000041 /* Debug */,
-				7D0000000000000000000042 /* Release */,
+				D0C000000000000000000082 /* Debug */,
+				D0C000000000000000000083 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		7D0000000000000000000043 /* Build configuration list for PBXNativeTarget "Docmote" */ = {
+		D0C000000000000000000071 /* Build configuration list for PBXProject "Docmote" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				7D0000000000000000000044 /* Debug */,
-				7D0000000000000000000045 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		7D0000000000000000000046 /* Build configuration list for PBXNativeTarget "DocmoteTests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				7D0000000000000000000047 /* Debug */,
-				7D0000000000000000000048 /* Release */,
+				D0C000000000000000000080 /* Debug */,
+				D0C000000000000000000081 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		D0C000000000000000000003 /* XCLocalSwiftPackageReference "DocmoteKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = DocmoteKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		D0C000000000000000000002 /* DocmoteKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = DocmoteKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
-	rootObject = 7D0000000000000000000001 /* Project object */;
+	rootObject = D0C000000000000000000060 /* Project object */;
 }
