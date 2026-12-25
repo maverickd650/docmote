@@ -31,6 +31,8 @@ struct ProjectsView: View {
         }
         .navigationTitle("Projects")
         .searchable(text: $search)
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
         .navigationDestination(for: ComposeProject.self) { project in
             ProjectDetailView(name: project.name, connection: connection)
         }

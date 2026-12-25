@@ -157,16 +157,32 @@ private struct SourceEditor: View {
     @State private var url: String
     @State private var reference: String
     @State private var target: String
-    private let isNew: Bool
+    @FocusState private var focus: Field?
+    private let original: DeploymentSource?
     private let save: (DeploymentSource) -> Void
 
     init(original: DeploymentSource?, save: @escaping (DeploymentSource) -> Void) {
-        isNew = original == nil
+        self.original = original
         self.save = save
         _kind = State(initialValue: original?.kind ?? .git)
         _url = State(initialValue: original?.url ?? "")
         _reference = State(initialValue: original?.reference ?? "main")
         _target = State(initialValue: original?.target ?? "")
+    }
+
+    private enum Field { case url, reference, target }
+
+    private var hasChanges: Bool {
+        if let original { source != original } else { !url.isEmpty || !target.isEmpty }
+    }
+
+    /// What the return key does.
+    private func advance() {
+        switch focus {
+        case .url: focus = kind == .oci ? .target : .reference
+        case .reference: focus = .target
+        case .target, nil: focus = nil
+        }
     }
 
     private var source: DeploymentSource {
@@ -181,30 +197,27 @@ private struct SourceEditor: View {
                         Text("Git").tag(DeploymentSource.Kind.git)
                         Text("OCI artifact").tag(DeploymentSource.Kind.oci)
                     }
-                    TextField(kind == .oci ? "ghcr.io/me/stacks:latest" : "https://github.com/me/stacks.git", text: $url)
-                        .keyboardType(.URL)
-                        .accessibilityLabel("URL")
+                    FieldRow(
+                        title: "Address", prompt: kind == .oci ? "ghcr.io/me/stacks:latest" : "https://github.com/me/stacks.git",
+                        text: $url, field: .url, focus: $focus)
                     if kind != .oci {
-                        LabeledContent("Reference") {
-                            TextField("main", text: $reference).multilineTextAlignment(.trailing)
-                        }
+                        FieldRow(title: "Branch or tag", prompt: "main", text: $reference, field: .reference, focus: $focus)
                     }
                 } footer: {
                     Text("Use the same address as in the server’s poll config, so doco-cd recognises what it already deployed. Docmote removes any username or token, because doco-cd uses its own.")
                 }
                 Section {
-                    LabeledContent("Custom target") {
-                        TextField("None", text: $target).multilineTextAlignment(.trailing)
-                    }
+                    FieldRow(title: "Custom target", prompt: "None", text: $target, field: .target, focus: $focus)
                 } footer: {
                     Text("Only needed if the repository has a .doco-cd.<target>.yml file.")
                 }
             }
             .scrollContentBackground(.hidden)
             .background(Theme.canvas)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .navigationTitle(isNew ? "Add Source" : "Edit Source")
+            .scrollDismissesKeyboard(.interactively)
+            .submitLabel(.next)
+            .onSubmit(advance)
+            .navigationTitle(original == nil ? "Add Source" : "Edit Source")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -218,6 +231,8 @@ private struct SourceEditor: View {
                     .disabled(!source.isComplete)
                 }
             }
+            // A stray swipe shouldn't throw away what you typed.
+            .interactiveDismissDisabled(hasChanges)
         }
     }
 }
