@@ -12,6 +12,9 @@ struct SettingsView: View {
         ThemedList {
             Section {
                 DetailRow("Address", connection.isDemo ? "Sample data" : connection.client.configuration.baseURL.absoluteString)
+                if !connection.isDemo, connection.client.configuration.baseURL.scheme == "http" {
+                    DetailRow("Encryption") { Text("None").foregroundStyle(.orange) }
+                }
                 DetailRow("Docker context", connection.client.configuration.context ?? "default")
                 DetailRow("Access", connection.client.configuration.writeKey == nil ? "Read only" : "Read and write")
                 DetailRow("Health") {
@@ -26,7 +29,11 @@ struct SettingsView: View {
             } header: {
                 SectionTitle("Server")
             } footer: {
-                if let error = health.error { Text(error.localizedDescription) }
+                if let error = health.error {
+                    Text(error.localizedDescription)
+                } else if !connection.isDemo, connection.client.configuration.baseURL.scheme == "http" {
+                    Text("Anyone on the same network could read your keys. Use HTTPS if you can.")
+                }
             }
 
             Section {

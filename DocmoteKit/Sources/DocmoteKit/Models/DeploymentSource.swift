@@ -10,7 +10,8 @@ public struct DeploymentSource: Codable, Hashable, Identifiable, Sendable {
     }
 
     public var kind: Kind
-    public var url: String
+    /// Never holds a username or token for HTTP(S). doco-cd has its own, and this gets saved and shown in Shortcuts.
+    public private(set) var url: String
     /// Branch, tag or full ref. Unused for OCI, where the tag is part of the URL.
     public var reference: String
     /// Selects `.doco-cd.<target>.yml` instead of the default config file.
@@ -18,10 +19,30 @@ public struct DeploymentSource: Codable, Hashable, Identifiable, Sendable {
 
     public init(kind: Kind = .git, url: String, reference: String = "main", target: String? = nil) {
         self.kind = kind
-        self.url = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.url = Self.withoutCredentials(url.trimmingCharacters(in: .whitespacesAndNewlines))
         self.reference = reference.trimmingCharacters(in: .whitespacesAndNewlines)
         let target = target?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         self.target = target.isEmpty ? nil : target
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            kind: try container.decode(Kind.self, forKey: .kind),
+            url: try container.decode(String.self, forKey: .url),
+            reference: try container.decode(String.self, forKey: .reference),
+            target: try container.decodeIfPresent(String.self, forKey: .target)
+        )
+    }
+
+    /// Leaves `ssh://git@host` and `git@host:path` alone, where the user is part of the address.
+    private static func withoutCredentials(_ url: String) -> String {
+        guard let scheme = url.range(of: "://"), ["http", "https"].contains(url[..<scheme.lowerBound].lowercased()) else {
+            return url
+        }
+        let rest = url[scheme.upperBound...]
+        guard let at = rest.prefix(while: { $0 != "/" }).lastIndex(of: "@") else { return url }
+        return String(url[..<scheme.upperBound] + rest[rest.index(after: at)...])
     }
 
     public var id: String { [kind.rawValue, url, reference, target ?? ""].joined(separator: "\n") }

@@ -184,6 +184,21 @@ struct ModelTests {
         #expect(DeploymentSource(url: url).displayName == expected)
     }
 
+    @Test(arguments: [
+        ("https://oauth2:glpat-x@gitlab.com/me/a.git", "https://gitlab.com/me/a.git"),
+        ("HTTPS://token@host:8443/a@b", "HTTPS://host:8443/a@b"),
+        ("https://github.com/me/a.git", "https://github.com/me/a.git"),
+        ("ssh://git@github.com/me/a.git", "ssh://git@github.com/me/a.git"),
+        ("git@github.com:me/a.git", "git@github.com:me/a.git"),
+        ("ghcr.io/me/a@sha256:abc", "ghcr.io/me/a@sha256:abc"),
+    ])
+    func sourcesNeverHoldTokens(url: String, expected: String) throws {
+        #expect(DeploymentSource(url: url).url == expected)
+        // Including ones saved by an earlier version.
+        let saved = Data(#"{"kind":"git","url":"\#(url)","reference":"main"}"#.utf8)
+        #expect(try JSONDecoder().decode(DeploymentSource.self, from: saved).url == expected)
+    }
+
     @Test func recognisesDocoCDItself() {
         func container(_ image: String) -> ComposeContainer {
             ComposeContainer(id: "1", name: "n", image: image, service: "s", state: "running", status: "", exitCode: 0)

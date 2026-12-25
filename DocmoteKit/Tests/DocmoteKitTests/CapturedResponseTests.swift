@@ -18,6 +18,7 @@ struct CapturedResponseTests {
         let containers = try await client("project_detail").containers(in: "homelab-web")
         #expect(Set(containers.map(\.service)) == ["web", "worker"])
         #expect(containers.allSatisfy { $0.health == .good })
+        #expect(containers.allSatisfy { ($0.labels ?? [:]).keys.allSatisfy { $0.hasPrefix("cd.doco.") } })
 
         let provenance = try #require(Provenance(labels: containers[0].labels ?? [:]))
         #expect(provenance.commit?.count == 40)

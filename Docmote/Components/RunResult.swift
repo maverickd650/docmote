@@ -32,7 +32,10 @@ struct RunResultRow: View {
     }
 
     private func summary(_ store: RunStore) -> String {
-        if store.isLost { return "Result unknown. doco-cd no longer has this run." }
+        if store.isLost {
+            if case .notFound = store.resource.error { return "Result unknown. doco-cd no longer has this run." }
+            return "Started, but this key can’t read the result."
+        }
         guard let run = store.resource.value else { return "Waiting for doco-cd" }
         return run.notableMessage.map { "\(run.status.label): \($0)" } ?? run.status.label
     }

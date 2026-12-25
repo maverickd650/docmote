@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import Testing
 @testable import DocmoteKit
 
@@ -72,6 +73,24 @@ struct StoreTests {
         tracker.follow(second, for: "a")
         try await Task.sleep(for: .milliseconds(600))
         #expect(tracker.endedCount == 1 && tracker.runs["a"]?.id == second)
+    }
+
+    @Test func followStopsWhenTheKeyCannotReadRuns() async throws {
+        let client = try makeClient(StubTransport(status: 403, #"{"error":"insufficient API key permissions"}"#))
+        let run = RunStore(id: "1", client: client, interval: .milliseconds(1))
+        await run.follow()
+        #expect(run.isLost && run.hasEnded)
+    }
+
+    @Test func unchangedRefreshesDoNotRedraw() async {
+        final class Flag: @unchecked Sendable { var changed = false }
+        let store = ResourceStore<[Int]>(), flag = Flag()
+        await store.load { [1] }
+        withObservationTracking { _ = (store.value, store.error) } onChange: { flag.changed = true }
+        await store.load { [1] }
+        #expect(!flag.changed)
+        await store.load { [2] }
+        #expect(flag.changed)
     }
 
     @Test func failedRefreshKeepsTheLastValue() async {

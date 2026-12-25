@@ -190,7 +190,7 @@ private struct SourceEditor: View {
                         }
                     }
                 } footer: {
-                    Text("Use the same address as in the server’s poll config, so doco-cd recognises what it already deployed.")
+                    Text("Use the same address as in the server’s poll config, so doco-cd recognises what it already deployed. Docmote removes any username or token, because doco-cd uses its own.")
                 }
                 Section {
                     LabeledContent("Custom target") {

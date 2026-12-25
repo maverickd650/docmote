@@ -5,8 +5,13 @@ import Observation
 final class AppModel {
     private(set) var connection: Connection?
 
-    init() {
-        connection = SavedServer.configuration().map(makeConnection)
+    init() { restore() }
+
+    /// Also called when the app comes to the front. The system can launch it for Shortcuts while
+    /// the device is locked, when the keys can't be read.
+    func restore() {
+        guard connection == nil, let configuration = SavedServer.configuration() else { return }
+        connection = makeConnection(configuration)
     }
 
     /// Saves the server only once it has answered and accepted the keys.
@@ -33,7 +38,10 @@ final class AppModel {
 
     private func makeConnection(_ configuration: ServerConfiguration) -> Connection {
         let client = DocoClient(configuration: configuration)
-        let sources = SourcesStore(client: client, sources: SavedServer.sources()) { sources in
+        // Loading drops any tokens an earlier version kept in source URLs. Saving clears them from disk.
+        let saved = SavedServer.sources()
+        if !saved.isEmpty { SavedServer.save(saved, for: configuration) }
+        let sources = SourcesStore(client: client, sources: saved) { sources in
             SavedServer.save(sources, for: configuration)
             DocmoteShortcuts.updateAppShortcutParameters()
         }

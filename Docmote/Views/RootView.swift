@@ -3,13 +3,19 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        if let connection = model.connection {
-            MainTabs(connection: connection)
-                .id(connection.id)
-        } else {
-            NavigationStack { ConnectView() }
+        Group {
+            if let connection = model.connection {
+                MainTabs(connection: connection)
+                    .id(connection.id)
+            } else {
+                NavigationStack { ConnectView() }
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { model.restore() }
         }
     }
 }

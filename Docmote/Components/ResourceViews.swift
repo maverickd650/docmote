@@ -2,7 +2,7 @@ import DocmoteKit
 import SwiftUI
 
 /// Fills an empty list: a spinner on first load, the error if that failed, otherwise the empty message.
-struct ResourcePlaceholder<Value: Sendable>: View {
+struct ResourcePlaceholder<Value: Sendable & Equatable>: View {
     let resource: ResourceStore<Value>
     let isEmpty: Bool
     let title: String
@@ -27,7 +27,7 @@ struct ResourcePlaceholder<Value: Sendable>: View {
 }
 
 /// Says when the data on screen is older than it looks.
-struct StaleNotice<Value: Sendable>: View {
+struct StaleNotice<Value: Sendable & Equatable>: View {
     let resource: ResourceStore<Value>
 
     var body: some View {

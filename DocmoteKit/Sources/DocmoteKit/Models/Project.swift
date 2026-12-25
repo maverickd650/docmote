@@ -59,6 +59,11 @@ public struct ComposeContainer: Decodable, Identifiable, Hashable, Sendable {
         case state = "State", status = "Status", healthCheck = "Health", exitCode = "ExitCode", labels = "Labels"
     }
 
+    /// Only doco-cd's own labels are kept. The rest can be large, and can hold secrets such as proxy passwords.
+    static func relevant(_ labels: [String: String]) -> [String: String] {
+        labels.filter { $0.key.hasPrefix("cd.doco.") }
+    }
+
     public var health: HealthLevel {
         switch state {
         case "running":
@@ -84,6 +89,21 @@ public struct ComposeContainer: Decodable, Identifiable, Hashable, Sendable {
     public var isDocoCD: Bool {
         let repository = image.split(separator: "@")[0].split(separator: "/").last ?? ""
         return repository.split(separator: ":").first == "doco-cd"
+    }
+}
+
+extension ComposeContainer {
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        image = try container.decode(String.self, forKey: .image)
+        service = try container.decode(String.self, forKey: .service)
+        state = try container.decode(String.self, forKey: .state)
+        status = try container.decode(String.self, forKey: .status)
+        healthCheck = try container.decodeIfPresent(String.self, forKey: .healthCheck)
+        exitCode = try container.decode(Int.self, forKey: .exitCode)
+        labels = try container.decodeIfPresent([String: String].self, forKey: .labels).map(Self.relevant)
     }
 }
 
